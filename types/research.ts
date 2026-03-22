@@ -4,6 +4,17 @@ export interface ResearchRequest {
   context?: string; // 추가 맥락 (선택)
 }
 
+// 근거 신뢰도 등급
+export type EvidenceGrade = "A" | "B" | "C" | "D";
+
+// 등급 설명
+export const GRADE_LABELS: Record<EvidenceGrade, string> = {
+  A: "학술 연구 / 공신력 기관 리포트",
+  B: "업계 사례 / 경쟁사 분석",
+  C: "전문가 의견 / 칼럼",
+  D: "커뮤니티 / SNS 반응",
+};
+
 // 리서치 결과 전체
 export interface ResearchResult {
   id: string;
@@ -11,6 +22,7 @@ export interface ResearchResult {
   summary: string; // 핵심 요약 (3줄)
   sections: ResearchSection[];
   evidence: Evidence[];
+  counterArguments: CounterArgument[]; // 반론 대비
   recommendations: string[];
   createdAt: string;
 }
@@ -22,10 +34,19 @@ export interface ResearchSection {
   keyFindings: string[]; // 핵심 발견
 }
 
-// 근거
+// 근거 (신뢰도 등급 포함)
 export interface Evidence {
   claim: string; // "이 방향이 맞는 이유"
-  source: string; // 출처
+  grade: EvidenceGrade; // 신뢰도 등급
+  source: string; // 출처명
+  sourceDetail?: string; // 출처 상세 (발행일, 표본 수 등)
   url?: string; // 원본 링크
   relevance: string; // 왜 이 근거가 중요한지
+}
+
+// 반론 대비
+export interface CounterArgument {
+  argument: string; // "이런 반론이 나올 수 있다"
+  response: string; // "이렇게 대응하면 된다"
+  supportingEvidence?: string; // 대응을 뒷받침하는 근거
 }

@@ -116,7 +116,7 @@ export default function ExportButton({ result }: Props) {
       }
     }
 
-    // 근거 슬라이드
+    // 근거 슬라이드 (등급별 정리)
     if (result.evidence.length > 0) {
       const evidenceSlide = pptx.addSlide();
       evidenceSlide.background = { color: "09090b" };
@@ -131,10 +131,44 @@ export default function ExportButton({ result }: Props) {
         bold: true,
       });
 
+      const gradeColors: Record<string, string> = {
+        A: "22c55e", B: "3b82f6", C: "f59e0b", D: "a1a1aa",
+      };
+
       const evidenceText = result.evidence
-        .map((e) => `• ${e.claim}\n  출처: ${e.source}`)
+        .map((e) => `[${e.grade}등급] ${e.claim}\n  출처: ${e.source}${e.sourceDetail ? " (" + e.sourceDetail + ")" : ""}`)
         .join("\n\n");
       evidenceSlide.addText(evidenceText, {
+        x: 1,
+        y: 1.5,
+        w: 8,
+        h: 3.5,
+        fontSize: 11,
+        fontFace: "Arial",
+        color: "fafafa",
+        lineSpacingMultiple: 1.3,
+      });
+    }
+
+    // 반론 대비 슬라이드
+    if (result.counterArguments && result.counterArguments.length > 0) {
+      const counterSlide = pptx.addSlide();
+      counterSlide.background = { color: "09090b" };
+      counterSlide.addText("반론 대비", {
+        x: 1,
+        y: 0.5,
+        w: 8,
+        h: 0.8,
+        fontSize: 20,
+        fontFace: "Arial",
+        color: "6366f1",
+        bold: true,
+      });
+
+      const counterText = result.counterArguments
+        .map((ca, i) => `반론 ${i + 1}: "${ca.argument}"\n→ 대응: ${ca.response}`)
+        .join("\n\n");
+      counterSlide.addText(counterText, {
         x: 1,
         y: 1.5,
         w: 8,

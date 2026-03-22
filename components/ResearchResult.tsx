@@ -1,14 +1,31 @@
-// 리서치 결과 전체를 표시하는 메인 컴포넌트
+// 리서치 결과 전체 표시 — 근거 등급 + 반론 대비 + 무료/유료 분기
 
 import type { ResearchResult as ResearchResultType } from "@/types/research";
 import EvidenceCard from "./EvidenceCard";
+import CounterArguments from "./CounterArguments";
 import ExportButton from "./ExportButton";
 
 interface Props {
   result: ResearchResultType;
+  isPro?: boolean; // 유료 사용자인지
 }
 
-export default function ResearchResultView({ result }: Props) {
+// 무료 사용자에게 보이는 근거 수
+const FREE_EVIDENCE_LIMIT = 3;
+
+export default function ResearchResultView({
+  result,
+  isPro = false,
+}: Props) {
+  // 등급별 근거 수 계산
+  const gradeCounts = result.evidence.reduce(
+    (acc, ev) => {
+      acc[ev.grade] = (acc[ev.grade] || 0) + 1;
+      return acc;
+    },
+    {} as Record<string, number>
+  );
+
   return (
     <div
       style={{
@@ -44,7 +61,26 @@ export default function ResearchResultView({ result }: Props) {
             {result.query}
           </h1>
         </div>
-        <ExportButton result={result} />
+        {isPro ? (
+          <ExportButton result={result} />
+        ) : (
+          <button
+            style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+              color: "var(--muted)",
+              borderRadius: "10px",
+              padding: "0.75rem 1.5rem",
+              fontSize: "0.875rem",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
+          >
+            🔒 PPT 다운로드 (Pro)
+          </button>
+        )}
       </div>
 
       {/* 핵심 요약 */}
@@ -69,6 +105,44 @@ export default function ResearchResultView({ result }: Props) {
         <p style={{ lineHeight: 1.7, fontSize: "1.05rem" }}>
           {result.summary}
         </p>
+      </div>
+
+      {/* 근거 신뢰도 요약 바 */}
+      <div
+        style={{
+          background: "var(--card)",
+          border: "1px solid var(--border)",
+          borderRadius: "12px",
+          padding: "1rem 1.25rem",
+          display: "flex",
+          alignItems: "center",
+          gap: "1.5rem",
+          flexWrap: "wrap",
+        }}
+      >
+        <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+          근거 {result.evidence.length}건 수집
+        </span>
+        {Object.entries(gradeCounts).map(([grade, count]) => {
+          const colors: Record<string, string> = {
+            A: "#22c55e",
+            B: "#3b82f6",
+            C: "#f59e0b",
+            D: "#a1a1aa",
+          };
+          return (
+            <span
+              key={grade}
+              style={{
+                fontSize: "0.8rem",
+                color: colors[grade] || "#a1a1aa",
+                fontWeight: 600,
+              }}
+            >
+              {grade}등급 {count}건
+            </span>
+          );
+        })}
       </div>
 
       {/* 분석 섹션들 */}
@@ -98,7 +172,6 @@ export default function ResearchResultView({ result }: Props) {
             {section.content}
           </p>
 
-          {/* 핵심 발견 */}
           {section.keyFindings.length > 0 && (
             <div
               style={{
@@ -137,7 +210,7 @@ export default function ResearchResultView({ result }: Props) {
         </div>
       ))}
 
-      {/* 근거 섹션 */}
+      {/* 근거 섹션 (무료/유료 분기) */}
       {result.evidence.length > 0 && (
         <div>
           <h2
@@ -145,12 +218,21 @@ export default function ResearchResultView({ result }: Props) {
               fontSize: "1.15rem",
               fontWeight: 700,
               marginBottom: "1rem",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
             }}
           >
             <span style={{ color: "var(--primary)" }}>왜 이 방향이 맞는가</span>
+            {!isPro && result.evidence.length > FREE_EVIDENCE_LIMIT && (
+              <span
+                style={{
+                  fontSize: "0.8rem",
+                  color: "var(--muted)",
+                  fontWeight: 400,
+                  marginLeft: "0.75rem",
+                }}
+              >
+                {FREE_EVIDENCE_LIMIT}/{result.evidence.length}건 공개
+              </span>
+            )}
           </h2>
           <div
             style={{
@@ -160,11 +242,68 @@ export default function ResearchResultView({ result }: Props) {
             }}
           >
             {result.evidence.map((ev, i) => (
-              <EvidenceCard key={i} evidence={ev} />
+              <EvidenceCard
+                key={i}
+                evidence={ev}
+                isBlurred={!isPro && i >= FREE_EVIDENCE_LIMIT}
+              />
             ))}
           </div>
+
+          {/* 유료 전환 유도 */}
+          {!isPro && result.evidence.length > FREE_EVIDENCE_LIMIT && (
+            <div
+              style={{
+                marginTop: "1.5rem",
+                textAlign: "center",
+                padding: "1.5rem",
+                background:
+                  "linear-gradient(135deg, #6366f110, #818cf810)",
+                borderRadius: "12px",
+                border: "1px dashed var(--primary)",
+              }}
+            >
+              <p style={{ fontWeight: 600, marginBottom: "0.5rem" }}>
+                나머지 {result.evidence.length - FREE_EVIDENCE_LIMIT}개 근거 중
+                A등급이{" "}
+                {result.evidence
+                  .slice(FREE_EVIDENCE_LIMIT)
+                  .filter((e) => e.grade === "A").length}
+                건 있습니다
+              </p>
+              <p
+                style={{
+                  color: "var(--muted)",
+                  fontSize: "0.875rem",
+                  marginBottom: "1rem",
+                }}
+              >
+                Pro에서 전체 근거 + PPT 다운로드 + 반론 대비를 확인하세요
+              </p>
+              <button
+                style={{
+                  background: "var(--primary)",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "10px",
+                  padding: "0.75rem 2rem",
+                  fontSize: "0.95rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Pro 시작하기 — 월 19,900원
+              </button>
+            </div>
+          )}
         </div>
       )}
+
+      {/* 반론 대비 */}
+      <CounterArguments
+        counterArguments={result.counterArguments}
+        isPro={isPro}
+      />
 
       {/* 추천 방향 */}
       {result.recommendations.length > 0 && (
