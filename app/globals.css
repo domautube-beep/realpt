@@ -1,18 +1,174 @@
 @import "tailwindcss";
 
+/* 디자인 토큰 */
 :root {
   --background: #09090b;
   --foreground: #fafafa;
   --card: #18181b;
   --card-hover: #27272a;
   --border: #27272a;
+  --border-focus: #6366f1;
   --primary: #6366f1;
   --primary-hover: #818cf8;
+  --primary-glow: rgba(99, 102, 241, 0.25);
   --muted: #a1a1aa;
+  --error: #ef4444;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.2s ease;
+  --transition-slow: 0.3s ease;
+}
+
+/* 기본 리셋 */
+*, *::before, *::after {
+  box-sizing: border-box;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 스크롤바 스타일 */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* ==============================
+   공통 인터랙션 클래스
+   ============================== */
+
+/* 카드 hover 효과 */
+.card-hover {
+  transition:
+    background var(--transition-base),
+    border-color var(--transition-base),
+    transform var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.card-hover:hover {
+  background: var(--card-hover);
+  border-color: #3f3f46;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* 검색 입력 컨테이너 포커스 효과 */
+.search-container {
+  transition:
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.search-container:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+/* 기본 버튼 트랜지션 */
+.btn-primary {
+  transition:
+    background var(--transition-base),
+    color var(--transition-base),
+    box-shadow var(--transition-base),
+    transform var(--transition-fast);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  box-shadow: 0 4px 16px var(--primary-glow);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+/* 보조 버튼 (새 리서치 등) */
+.btn-secondary {
+  transition:
+    background var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base);
+}
+
+.btn-secondary:hover {
+  background: var(--card-hover);
+  border-color: #3f3f46;
+  color: var(--foreground);
+}
+
+/* 로고 버튼 */
+.btn-logo {
+  transition: opacity var(--transition-fast);
+}
+
+.btn-logo:hover {
+  opacity: 0.8;
+}
+
+/* ==============================
+   반응형: 모바일 (max 640px)
+   ============================== */
+@media (max-width: 640px) {
+  /* 메인 화면 패딩 축소 */
+  .main-home {
+    padding: 1.5rem 1rem;
+    justify-content: flex-start;
+    padding-top: 5rem;
+  }
+
+  /* 헤드라인 크기 축소 */
+  .headline-logo {
+    font-size: 2.25rem;
+  }
+
+  /* 서브 텍스트 */
+  .headline-sub {
+    font-size: 1rem;
+  }
+
+  /* 카드 그리드: 세로 방향으로 쌓기 */
+  .feature-cards {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+  }
+
+  .feature-card {
+    width: 100%;
+    max-width: 320px;
+    padding: 1.25rem;
+  }
+
+  /* 검색창 간격 */
+  .search-form {
+    gap: 0.75rem;
+  }
+
+  /* 상단 바 패딩 */
+  .topbar {
+    padding: 0.875rem 1rem;
+  }
 }

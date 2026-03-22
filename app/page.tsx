@@ -48,22 +48,33 @@ export default function Home() {
     setError(null);
   };
 
-  // 결과 표시 상태
+  /* ──────────────────────────────
+     결과 표시 상태
+  ────────────────────────────── */
   if (result) {
     return (
       <main style={{ minHeight: "100vh", paddingBottom: "4rem" }}>
         {/* 상단 바 */}
         <div
+          className="topbar"
           style={{
             borderBottom: "1px solid var(--border)",
             padding: "1rem 2rem",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            position: "sticky",
+            top: 0,
+            background: "rgba(9, 9, 11, 0.85)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+            zIndex: 10,
           }}
         >
+          {/* 로고 버튼 */}
           <button
             onClick={handleReset}
+            className="btn-logo"
             style={{
               background: "none",
               border: "none",
@@ -72,19 +83,24 @@ export default function Home() {
               fontWeight: 800,
               cursor: "pointer",
               letterSpacing: "-0.02em",
+              padding: "0.25rem 0",
             }}
           >
             Real<span style={{ color: "var(--primary)" }}>PT</span>
           </button>
+
+          {/* 새 리서치 버튼 */}
           <button
             onClick={handleReset}
+            className="btn-secondary"
             style={{
               background: "var(--card)",
               border: "1px solid var(--border)",
-              color: "var(--foreground)",
-              borderRadius: "8px",
-              padding: "0.5rem 1rem",
+              color: "var(--muted)",
+              borderRadius: "var(--radius-sm)",
+              padding: "0.5rem 1.125rem",
               fontSize: "0.875rem",
+              fontWeight: 500,
               cursor: "pointer",
             }}
           >
@@ -97,7 +113,9 @@ export default function Home() {
     );
   }
 
-  // 로딩 상태
+  /* ──────────────────────────────
+     로딩 상태
+  ────────────────────────────── */
   if (isLoading) {
     return (
       <main
@@ -107,18 +125,30 @@ export default function Home() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
+          padding: "2rem",
         }}
       >
+        {/* 로딩 중 로고 */}
         <h2
           style={{
-            fontSize: "1.25rem",
-            fontWeight: 700,
+            fontSize: "1.5rem",
+            fontWeight: 800,
             marginBottom: "0.5rem",
+            letterSpacing: "-0.02em",
           }}
         >
           Real<span style={{ color: "var(--primary)" }}>PT</span>가 리서치 중
         </h2>
-        <p style={{ color: "var(--muted)", marginBottom: "2rem" }}>
+        <p
+          style={{
+            color: "var(--muted)",
+            fontSize: "0.9375rem",
+            marginBottom: "2.5rem",
+            textAlign: "center",
+            maxWidth: "480px",
+            lineHeight: 1.6,
+          }}
+        >
           {query}
         </p>
         <LoadingState />
@@ -126,9 +156,12 @@ export default function Home() {
     );
   }
 
-  // 기본 상태: 검색 입력
+  /* ──────────────────────────────
+     기본 상태: 검색 입력 화면
+  ────────────────────────────── */
   return (
     <main
+      className="main-home"
       style={{
         minHeight: "100vh",
         display: "flex",
@@ -141,22 +174,25 @@ export default function Home() {
       {/* 로고 & 헤드라인 */}
       <div style={{ textAlign: "center", marginBottom: "3rem" }}>
         <h1
+          className="headline-logo"
           style={{
             fontSize: "3rem",
             fontWeight: 800,
-            letterSpacing: "-0.02em",
+            letterSpacing: "-0.03em",
             marginBottom: "1rem",
+            lineHeight: 1.1,
           }}
         >
           Real
           <span style={{ color: "var(--primary)" }}>PT</span>
         </h1>
         <p
+          className="headline-sub"
           style={{
-            fontSize: "1.25rem",
+            fontSize: "1.125rem",
             color: "var(--muted)",
-            maxWidth: "480px",
-            lineHeight: 1.6,
+            maxWidth: "440px",
+            lineHeight: 1.7,
           }}
         >
           물어보세요. 조사하고, 근거를 찾고,
@@ -165,9 +201,10 @@ export default function Home() {
         </p>
       </div>
 
-      {/* 검색 입력 */}
+      {/* 검색 입력 폼 */}
       <form
         onSubmit={handleSubmit}
+        className="search-form"
         style={{
           width: "100%",
           maxWidth: "640px",
@@ -176,12 +213,14 @@ export default function Home() {
           gap: "1rem",
         }}
       >
+        {/* textarea 컨테이너 — 포커스 시 border + glow */}
         <div
+          className="search-container"
           style={{
             background: "var(--card)",
             border: "1px solid var(--border)",
-            borderRadius: "16px",
-            padding: "1.25rem",
+            borderRadius: "var(--radius-lg)",
+            padding: "1.25rem 1.5rem",
           }}
         >
           <textarea
@@ -195,43 +234,56 @@ export default function Home() {
               border: "none",
               outline: "none",
               color: "var(--foreground)",
-              fontSize: "1.1rem",
-              lineHeight: 1.6,
+              fontSize: "1.0625rem",
+              lineHeight: 1.7,
               resize: "none",
+              fontFamily: "inherit",
             }}
           />
         </div>
 
         {/* 에러 메시지 */}
         {error && (
-          <p style={{ color: "#ef4444", fontSize: "0.875rem" }}>{error}</p>
+          <p
+            style={{
+              color: "var(--error)",
+              fontSize: "0.875rem",
+              lineHeight: 1.5,
+              paddingLeft: "0.25rem",
+            }}
+          >
+            {error}
+          </p>
         )}
 
+        {/* 리서치 시작 버튼 */}
         <button
           type="submit"
           disabled={!query.trim()}
+          className="btn-primary"
           style={{
             background: query.trim() ? "var(--primary)" : "var(--card)",
             color: query.trim() ? "#fff" : "var(--muted)",
             border: "none",
-            borderRadius: "12px",
-            padding: "1rem 2rem",
-            fontSize: "1.1rem",
+            borderRadius: "var(--radius-md)",
+            padding: "0.9375rem 2rem",
+            fontSize: "1.0625rem",
             fontWeight: 600,
             cursor: query.trim() ? "pointer" : "default",
-            transition: "all 0.2s",
+            letterSpacing: "-0.01em",
           }}
         >
           리서치 시작
         </button>
       </form>
 
-      {/* 하단 설명 */}
+      {/* 하단 기능 설명 카드 */}
       <div
+        className="feature-cards"
         style={{
           marginTop: "4rem",
           display: "flex",
-          gap: "2rem",
+          gap: "1rem",
           flexWrap: "wrap",
           justifyContent: "center",
         }}
@@ -243,21 +295,48 @@ export default function Home() {
         ].map((item) => (
           <div
             key={item.title}
+            className="card-hover feature-card"
             style={{
               textAlign: "center",
-              padding: "1.5rem",
+              padding: "1.5rem 2rem",
               background: "var(--card)",
-              borderRadius: "12px",
-              minWidth: "140px",
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius-md)",
+              minWidth: "160px",
+              cursor: "default",
             }}
           >
-            <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>
+            {/* 아이콘 */}
+            <div
+              style={{
+                fontSize: "1.875rem",
+                marginBottom: "0.625rem",
+                lineHeight: 1,
+              }}
+            >
               {item.icon}
             </div>
-            <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+
+            {/* 제목 */}
+            <div
+              style={{
+                fontWeight: 700,
+                fontSize: "0.9375rem",
+                marginBottom: "0.375rem",
+                letterSpacing: "-0.01em",
+              }}
+            >
               {item.title}
             </div>
-            <div style={{ fontSize: "0.875rem", color: "var(--muted)" }}>
+
+            {/* 설명 */}
+            <div
+              style={{
+                fontSize: "0.8125rem",
+                color: "var(--muted)",
+                lineHeight: 1.5,
+              }}
+            >
               {item.desc}
             </div>
           </div>
