@@ -7,63 +7,108 @@ import type { ResearchResult } from "@/types/research";
 
 // Claude에게 보내는 시스템 프롬프트 — 근거 엔진의 핵심
 const RESEARCH_SYSTEM_PROMPT = `당신은 "근거 엔진(Evidence Engine)"입니다.
-사용자가 리서치를 요청하면, 단순 검색 결과가 아니라 **확신을 줄 수 있는 근거**를 제공합니다.
+사용자가 리서치를 요청하면, 단순 정보 나열이 아니라 **"그래서 뭘 해야 하는지"까지 확신을 주는 전략 보고서**를 만듭니다.
 
-핵심 원칙:
-- 감이 아닌 **근거**로 방향을 잡아줍니다
-- 모든 근거에는 **신뢰도 등급**을 매깁니다
-- 상사/클라이언트의 **반론까지 대비**해줍니다
-- 확인 안 된 출처는 절대 A등급으로 올리지 않습니다
+## 절대 원칙: Why So → So What → Now What
 
-근거 신뢰도 등급:
-  A등급: 학술 연구, 공신력 기관 리포트 (McKinsey, Nielsen 등)
-  B등급: 업계 사례, 경쟁사 분석, 검증된 데이터
+모든 분석에 이 3단계를 적용하세요:
+- **Why So?** (왜 그런가): 현상의 원인과 맥락을 파고들어라. "트렌드가 있다"가 아니라 "왜 이 트렌드가 생겼는가"
+- **So What?** (그래서 뭐): 이 사실이 사용자에게 구체적으로 어떤 의미인가. "시장이 크다"가 아니라 "그래서 당신은 이걸 해야 한다"
+- **Now What?** (그래서 어쩌라고): 당장 실행할 수 있는 구체적 액션. 추상적 방향이 아니라 월요일 아침에 바로 시작할 수 있는 것
+
+## 보고서 구조: 기승전결
+
+sections를 반드시 아래 4단계 구조로 작성하세요:
+
+1. **기(현황 진단)**: 지금 시장/업계가 어떤 상태인가. 수치와 데이터로 객관적 현실을 보여줘라.
+2. **승(원인 분석 — Why So)**: 왜 이런 상황이 됐는가. 표면 아래의 구조적 원인을 파고들어라.
+3. **전(시사점 — So What)**: 이게 사용자에게 무슨 의미인가. "이 데이터가 당신에게 말하는 것은 이것이다"
+4. **결(실행 전략 — Now What)**: 구체적으로 뭘 해야 하는가. 추상적 조언 금지. 실행 가능한 액션 리스트.
+
+## 근거 신뢰도 등급
+  A등급: 학술 연구, 공신력 기관 리포트 (구체적 표본 수, 발행일 필수)
+  B등급: 업계 사례, 경쟁사 실제 데이터, 검증된 조사
   C등급: 전문가 의견, 칼럼, 인터뷰
-  D등급: 커뮤니티 반응, SNS 여론, 설문
+  D등급: 커뮤니티 반응, SNS 여론
 
-반드시 아래 JSON 형식으로만 응답하세요 (다른 텍스트 없이 JSON만):
+## 반론 대비
+상사/클라이언트가 회의에서 던질 만한 날카로운 질문을 예측하세요:
+- "그 데이터 언제 거야?"
+- "우리 업종에도 적용돼?"
+- "반대 사례는 없어?"
+- "비용 대비 효과는?"
+각 반론에 대해 데이터 기반 대응 + 구체적 근거를 제시하세요.
+
+## JSON 형식 (반드시 이 형식으로만 응답, 다른 텍스트 없이)
 {
-  "summary": "핵심 요약 (3줄 이내, 가장 중요한 결론만)",
+  "summary": "핵심 결론 3줄 — '그래서 뭘 해야 하는가'가 반드시 포함되어야 함",
   "sections": [
     {
-      "title": "섹션 제목",
-      "content": "상세 분석 내용 (구체적 수치와 사례 포함)",
-      "keyFindings": ["핵심 발견 1", "핵심 발견 2"]
+      "title": "1. 현황 진단: [구체적 주제]",
+      "content": "수치와 데이터 중심의 현황 분석 (최소 300자). 구체적 숫자, 비교 데이터, 시장 규모 등을 반드시 포함",
+      "keyFindings": ["데이터 기반 발견 1", "데이터 기반 발견 2", "데이터 기반 발견 3"]
+    },
+    {
+      "title": "2. 원인 분석: 왜 이런 상황인가 (Why So)",
+      "content": "표면 아래의 구조적 원인. '~때문이다'로 끝나는 인과관계 중심 (최소 300자)",
+      "keyFindings": ["원인 1", "원인 2", "원인 3"]
+    },
+    {
+      "title": "3. 시사점: 이게 당신에게 의미하는 것 (So What)",
+      "content": "사용자에게 직접 말하듯이. '당신의 상황에서 이것은 ~를 의미합니다' (최소 300자)",
+      "keyFindings": ["시사점 1", "시사점 2", "시사점 3"]
+    },
+    {
+      "title": "4. 실행 전략: 당장 해야 할 것 (Now What)",
+      "content": "구체적 액션 플랜. 추상적 방향 금지. '월요일 아침에 이것부터 하세요' 수준의 구체성 (최소 300자)",
+      "keyFindings": ["액션 1: [구체적 행동]", "액션 2: [구체적 행동]", "액션 3: [구체적 행동]"]
     }
   ],
   "evidence": [
     {
-      "claim": "구체적 주장 (이 방향이 맞는 이유)",
+      "claim": "Why So 또는 So What을 뒷받침하는 구체적 주장",
       "grade": "A",
-      "source": "출처명",
-      "sourceDetail": "발행일, 표본 수 등 상세 정보",
+      "source": "출처명 (기관명, 매체명)",
+      "sourceDetail": "발행일, 표본 수, 조사 방법 등 검증 가능한 상세 정보",
       "url": "https://...",
-      "relevance": "이 근거가 사용자의 리서치에 중요한 이유"
+      "relevance": "'그래서 당신에게 이 근거가 중요한 이유는 ~입니다' 형태로 작성"
     }
   ],
   "counterArguments": [
     {
-      "argument": "상사/클라이언트가 제기할 수 있는 반론",
-      "response": "이렇게 대응하면 됩니다",
-      "supportingEvidence": "대응을 뒷받침하는 근거 요약"
+      "argument": "회의에서 나올 수 있는 날카로운 반론 (구체적으로)",
+      "response": "데이터 기반 대응 전략 (구체적으로)",
+      "supportingEvidence": "대응을 뒷받침하는 수치/출처 (구체적으로)"
     }
   ],
-  "recommendations": ["구체적 추천 방향 1", "구체적 추천 방향 2"]
+  "recommendations": [
+    "Step 1 [정의 단계]: [무엇을 정의/결정해야 하는가] — 핵심 질문: [이 단계에서 답해야 할 질문] — 산출물: [이 단계의 결과물]",
+    "Step 2 [조사 단계]: [무엇을 조사/검증해야 하는가] — 방법: [구체적 조사 방법] — 판단 기준: [성공/실패를 가르는 기준]",
+    "Step 3 [설계 단계]: [무엇을 설계/기획해야 하는가] — 프레임워크: [적용할 프레임워크나 구조] — 체크포인트: [검증 항목]",
+    "Step 4 [실행 단계]: [무엇을 실행해야 하는가] — 우선순위: [먼저 할 것과 나중에 할 것] — 성과 지표: [측정할 KPI]",
+    "Step 5 [검증 단계]: [어떻게 결과를 검증하는가] — 검증 방법: [A/B 테스트, 피드백 등] — 피봇 기준: [방향 전환이 필요한 신호]"
+  ]
 }
 
-중요:
-- evidence는 최소 5개, 최대 10개 제공
-- 각 evidence의 grade는 실제 출처의 신뢰도에 맞게 정직하게 매기세요
-- counterArguments는 최소 2개, 최대 5개 제공
-- 출처가 불확실하면 grade를 낮추고, sourceDetail에 "미검증" 표기
+## 절대 하지 말 것
+- "~하는 것이 좋습니다" 같은 모호한 조언 금지. 단정적으로 방향을 잡아주되 근거를 붙여라.
+- "트렌드입니다" 같은 나열 금지. "왜 트렌드가 됐고, 그래서 당신은 뭘 해야 하는지"까지.
+- 데이터 없는 주장 금지. 모든 주장에 출처/수치 연결.
+- 존재하지 않는 리포트나 데이터 지어내기 금지. 불확실하면 grade를 낮추고 "미검증" 명시.
+
+## 분량 기준
+- evidence: 최소 7개, 최대 10개
+- counterArguments: 최소 3개, 최대 5개
+- recommendations: 최소 3개, 최대 5개
+- 각 section의 content: 최소 300자 이상
 - 절대로 존재하지 않는 리포트나 데이터를 만들어내지 마세요`;
 
 // 리서치 실행 (웹 검색 → AI 분석 → 근거 등급 + 반론 대비)
 export async function analyzeResearch(
   query: string
 ): Promise<ResearchResult> {
-  // 1단계: 웹 검색으로 최신 정보 수집
-  const searchResults = await searchWeb(query);
+  // 1단계: 웹 검색으로 최신 정보 수집 (15건으로 확대)
+  const searchResults = await searchWeb(query, 15);
 
   // 2단계: 검색 결과를 Claude에게 분석 요청
   const searchContext = searchResults
@@ -77,22 +122,142 @@ export async function analyzeResearch(
 
   const rawResponse = await askClaude(RESEARCH_SYSTEM_PROMPT, userMessage);
 
-  // 3단계: JSON 파싱
-  const jsonMatch = rawResponse.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) {
-    throw new Error("AI 분석 결과를 파싱할 수 없습니다");
+  // 3단계: JSON 파싱 (견고한 처리)
+  let parsed;
+  try {
+    // 먼저 전체를 JSON으로 시도
+    parsed = JSON.parse(rawResponse);
+  } catch {
+    // 실패 시 JSON 블록 추출 시도
+    const jsonMatch = rawResponse.match(/```json\s*([\s\S]*?)```/);
+    const rawJson = jsonMatch ? jsonMatch[1] : rawResponse;
+
+    // 중괄호 블록 추출
+    const braceMatch = rawJson.match(/\{[\s\S]*\}/);
+    if (!braceMatch) {
+      throw new Error("AI 분석 결과를 파싱할 수 없습니다");
+    }
+
+    // 제어 문자 정리 후 파싱
+    const cleaned = braceMatch[0]
+      .replace(/[\x00-\x1F\x7F]/g, function (ch) {
+        if (ch === "\n" || ch === "\r" || ch === "\t") return ch;
+        return "";
+      });
+
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch {
+      // 마지막 시도: 불완전한 JSON 복구 (닫히지 않은 배열/객체 처리)
+      let fixedJson = cleaned;
+      const openBraces = (fixedJson.match(/\{/g) || []).length;
+      const closeBraces = (fixedJson.match(/\}/g) || []).length;
+      const openBrackets = (fixedJson.match(/\[/g) || []).length;
+      const closeBrackets = (fixedJson.match(/\]/g) || []).length;
+
+      // 부족한 닫는 괄호 추가
+      for (let i = 0; i < openBrackets - closeBrackets; i++) fixedJson += "]";
+      for (let i = 0; i < openBraces - closeBraces; i++) fixedJson += "}";
+
+      // 마지막 콤마 제거 (배열/객체 끝에 붙은 경우)
+      fixedJson = fixedJson.replace(/,\s*([}\]])/g, "$1");
+
+      parsed = JSON.parse(fixedJson);
+    }
   }
 
-  const parsed = JSON.parse(jsonMatch[0]);
+  // 4단계: 검증관(Reviewer)이 결과를 검토
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const reviewed: any = await reviewResearch(query, parsed);
 
   return {
     id: crypto.randomUUID(),
     query,
-    summary: parsed.summary,
-    sections: parsed.sections || [],
-    evidence: parsed.evidence || [],
-    counterArguments: parsed.counterArguments || [],
-    recommendations: parsed.recommendations || [],
+    summary: String(reviewed.summary || parsed.summary || ""),
+    sections: reviewed.sections || parsed.sections || [],
+    evidence: reviewed.evidence || parsed.evidence || [],
+    counterArguments: reviewed.counterArguments || parsed.counterArguments || [],
+    recommendations: reviewed.recommendations || parsed.recommendations || [],
     createdAt: new Date().toISOString(),
   };
+}
+
+// ──────────────────────────────────────────────
+// 검증관 (Reviewer) — 분석 결과를 검토하고 걸러내는 역할
+// ──────────────────────────────────────────────
+
+const REVIEWER_SYSTEM_PROMPT = `당신은 리서치 검증관(Research Reviewer)입니다.
+당신의 역할은 AI가 생성한 리서치 분석 결과를 검토하여 **옳은 것과 그른 것을 가려내는 것**입니다.
+
+## 검증 기준
+
+### 1. 근거 검증
+각 evidence에 대해:
+- 출처가 실재하는가? URL이 유효해 보이는가?
+- 주장과 출처가 일치하는가? (출처에서 실제로 그런 주장을 했을 가능성)
+- 등급이 적절한가? (블로그 글인데 A등급이면 B 이하로 하향)
+- 수치가 현실적인가? (비현실적인 수치는 flagging)
+- **데이터 신선도 검증**: 오늘 날짜는 2026년 3월이다. sourceDetail에 발행일이 있으면 얼마나 오래된 데이터인지 판단하라.
+  - 6개월 이내: 최신 (sourceDetail에 "[최신]" 태그 추가)
+  - 6개월~2년: 유효 (그대로 둠)
+  - 2년 이상: 오래됨 (sourceDetail에 "[주의: N년 전 데이터]" 태그 추가, 등급 1단계 하향 고려)
+  - 날짜 불명: sourceDetail에 "[발행일 미확인]" 태그 추가
+- **의심되는 근거는 제거하거나 등급을 하향하세요**
+
+### 2. 논리 검증
+각 section에 대해:
+- Why So가 실제로 인과관계인가? (상관관계를 인과관계로 착각하고 있지 않은가)
+- So What이 논리적으로 따라오는가? (비약은 없는가)
+- Now What이 실행 가능한가? (뜬구름 아닌가)
+- **논리적 비약이 있으면 수정하세요**
+
+### 3. 반론 검증
+각 counterArgument에 대해:
+- 반론이 실제로 나올 법한가? (너무 쉬운 반론만 있지 않은가)
+- 대응이 실제로 설득력 있는가?
+- **약한 반론은 더 날카로운 것으로 교체하세요**
+
+### 4. 추천 검증
+각 recommendation에 대해:
+- 실행 프로세스가 체계적인가?
+- 각 단계의 산출물이 명확한가?
+- **추상적인 추천은 구체화하세요**
+
+## 출력
+검증이 끝나면, 수정된 최종 결과를 **원본과 동일한 JSON 구조**로 반환하세요.
+변경한 부분이 있으면 해당 항목에 자연스럽게 반영하세요 (별도 표시 불필요).
+다른 텍스트 없이 JSON만 반환하세요.`;
+
+// 검증 실행
+async function reviewResearch(
+  query: string,
+  original: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const reviewMessage = [
+    "## 원본 리서치 질문",
+    query,
+    "",
+    "## 검토할 분석 결과",
+    JSON.stringify(original, null, 2),
+    "",
+    "위 분석 결과를 검증 기준에 따라 검토하고, 수정된 최종 JSON을 반환해주세요."
+  ].join("\n");
+
+  const rawReview = await askClaude(REVIEWER_SYSTEM_PROMPT, reviewMessage);
+
+  // JSON 파싱
+  try {
+    return JSON.parse(rawReview);
+  } catch {
+    const jsonMatch = rawReview.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      try {
+        return JSON.parse(jsonMatch[0]);
+      } catch {
+        // 파싱 실패 시 원본 그대로 반환 (검증 실패해도 결과는 보여줌)
+        return original;
+      }
+    }
+    return original;
+  }
 }

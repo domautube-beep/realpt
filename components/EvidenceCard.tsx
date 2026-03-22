@@ -101,8 +101,16 @@ export default function EvidenceCard({ evidence, isBlurred = false }: Props) {
           )}
         </div>
         {evidence.sourceDetail && (
-          <span style={{ color: "var(--muted)", paddingLeft: "1.5rem" }}>
-            {evidence.sourceDetail}
+          <span style={{ paddingLeft: "1.5rem" }}>
+            {evidence.sourceDetail.includes("[최신]") ? (
+              <span style={{ color: "#22c55e" }}>{evidence.sourceDetail}</span>
+            ) : evidence.sourceDetail.includes("[주의:") ? (
+              <span style={{ color: "#f59e0b" }}>{evidence.sourceDetail}</span>
+            ) : evidence.sourceDetail.includes("[발행일 미확인]") ? (
+              <span style={{ color: "#a1a1aa", fontStyle: "italic" }}>{evidence.sourceDetail}</span>
+            ) : (
+              <span style={{ color: "var(--muted)" }}>{evidence.sourceDetail}</span>
+            )}
           </span>
         )}
       </div>

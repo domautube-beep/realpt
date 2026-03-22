@@ -108,7 +108,7 @@ export default function Home() {
           </button>
         </div>
 
-        <ResearchResultView result={result} />
+        <ResearchResultView result={result} isPro={true} />
       </main>
     );
   }

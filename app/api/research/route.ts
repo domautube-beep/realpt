@@ -27,9 +27,12 @@ export async function POST(request: NextRequest) {
     const result = await analyzeResearch(body.query);
     return NextResponse.json(result);
   } catch (error) {
-    console.error("리서치 API 오류:", error);
+    const errMsg = error instanceof Error ? error.message : String(error);
+    const errStack = error instanceof Error ? error.stack : "";
+    console.error("리서치 API 오류:", errMsg);
+    console.error("스택:", errStack);
     return NextResponse.json(
-      { error: "리서치 중 오류가 발생했습니다. 다시 시도해주세요." },
+      { error: "리서치 중 오류가 발생했습니다: " + errMsg },
       { status: 500 }
     );
   }
