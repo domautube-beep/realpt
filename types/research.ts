@@ -23,6 +23,16 @@ export const GRADE_LABELS: Record<EvidenceGrade, string> = {
   D: "커뮤니티 / SNS 반응",
 };
 
+// 전략 제안 (근거 기반)
+export interface Strategy {
+  title: string; // "로컬 커뮤니티 중심 포지셔닝 전략"
+  description: string; // 전략 상세 설명
+  rationale: string; // 왜 이 전략인가 (근거 기반 논리)
+  steps: string[]; // 실행 단계
+  expectedOutcome: string; // 예상 결과/효과
+  risk: string; // 리스크 및 주의사항
+}
+
 // 리서치 결과 전체
 export interface ResearchResult {
   id: string;
@@ -31,6 +41,7 @@ export interface ResearchResult {
   sections: ResearchSection[];
   evidence: Evidence[];
   counterArguments: CounterArgument[]; // 반론 대비
+  strategies: Strategy[]; // 근거 기반 전략 제안
   recommendations: string[];
   createdAt: string;
 }

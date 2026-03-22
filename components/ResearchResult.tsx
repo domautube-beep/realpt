@@ -3,6 +3,7 @@
 import type { ResearchResult as ResearchResultType } from "@/types/research";
 import EvidenceCard from "./EvidenceCard";
 import CounterArguments from "./CounterArguments";
+import StrategyCard from "./StrategyCard";
 import ExportButton from "./ExportButton";
 
 interface Props {
@@ -304,6 +305,44 @@ export default function ResearchResultView({
         counterArguments={result.counterArguments}
         isPro={isPro}
       />
+
+      {/* 전략 제안 */}
+      {result.strategies && result.strategies.length > 0 && (
+        <div>
+          <h2
+            style={{
+              fontSize: "1.15rem",
+              fontWeight: 700,
+              marginBottom: "1rem",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
+          >
+            <span style={{ color: "var(--primary)" }}>전략 제안</span>
+            <span
+              style={{
+                fontSize: "0.8rem",
+                color: "var(--muted)",
+                fontWeight: 400,
+              }}
+            >
+              — 근거 기반 실행 전략
+            </span>
+          </h2>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "1rem",
+            }}
+          >
+            {result.strategies.map(function (strategy, i) {
+              return <StrategyCard key={i} strategy={strategy} index={i} />;
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 추천 방향 */}
       {result.recommendations.length > 0 && (
