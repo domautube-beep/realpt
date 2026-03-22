@@ -5,21 +5,22 @@ import type { ResearchResult } from "@/types/research";
 import ResearchResultView from "@/components/ResearchResult";
 import LoadingState from "@/components/LoadingState";
 
-// 리서치 수준 옵션
-type ResearchLevel = "quick" | "standard" | "deep";
-
-const LEVEL_CONFIG: Record<ResearchLevel, { label: string; desc: string; icon: string }> = {
-  quick: { label: "빠른 조사", desc: "핵심만 빠르게. 5분 이내.", icon: "⚡" },
-  standard: { label: "표준 리서치", desc: "근거 + 반론 대비. 분석 포함.", icon: "📊" },
-  deep: { label: "심층 분석", desc: "기승전결 + 실행전략 + 검증까지.", icon: "🔬" },
-};
+// 분석 기법 타입
+interface ResearchMethod {
+  id: string;
+  name: string;
+  description: string;
+  reason: string;
+  recommended: boolean;
+}
 
 export default function Home() {
   const [query, setQuery] = useState("");
   const [context, setContext] = useState(""); // 추가 맥락
   const [files, setFiles] = useState<File[]>([]); // 업로드 파일
-  const [level, setLevel] = useState<ResearchLevel | null>(null); // 리서치 수준
-  const [showLevelSelect, setShowLevelSelect] = useState(false); // 수준 선택 화면
+  const [methods, setMethods] = useState<ResearchMethod[]>([]); // AI 추천 기법
+  const [selectedMethods, setSelectedMethods] = useState<Set<string>>(new Set()); // 선택된 기법
+  const [showMethodSelect, setShowMethodSelect] = useState(false); // 기법 선택 화면
   const [clarifyQuestions, setClarifyQuestions] = useState<string[]>([]); // AI가 물어보는 질문
   const [clarifyAnswers, setClarifyAnswers] = useState<string[]>([]); // 사용자 답변
   const [showClarify, setShowClarify] = useState(false); // 확인 질문 화면
@@ -27,25 +28,57 @@ export default function Home() {
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // 1단계: 리서치 시작 → 수준 선택 화면 표시
-  const handleStartFlow = (e: React.FormEvent) => {
+  // 1단계: 리서치 시작 → AI가 분석 기법 추천
+  const handleStartFlow = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
-    setShowLevelSelect(true);
-  };
-
-  // 2단계: 수준 선택 → AI 맥락 파악 질문 생성
-  const handleLevelSelect = async (selectedLevel: ResearchLevel) => {
-    setLevel(selectedLevel);
-    setShowLevelSelect(false);
     setIsLoading(true);
 
     try {
-      // AI에게 맥락 파악 질문을 요청
+      const res = await fetch("/api/methods", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: query.trim(), context: context.trim() }),
+      });
+      const data = await res.json();
+
+      if (data.methods && data.methods.length > 0) {
+        setMethods(data.methods);
+        // 추천된 것은 기본 선택
+        const recommended = new Set<string>();
+        data.methods.forEach(function (m: ResearchMethod) {
+          if (m.recommended) recommended.add(m.id);
+        });
+        setSelectedMethods(recommended);
+        setShowMethodSelect(true);
+      }
+    } catch {
+      // 기법 추천 실패 시 바로 실행
+      await executeResearch([]);
+    }
+
+    setIsLoading(false);
+  };
+
+  // 2단계: 기법 선택 완료 → 맥락 파악 질문 생성
+  const handleMethodConfirm = async () => {
+    setShowMethodSelect(false);
+    setIsLoading(true);
+
+    try {
+      const selectedNames = methods
+        .filter(function (m) { return selectedMethods.has(m.id); })
+        .map(function (m) { return m.name; });
+
       const res = await fetch("/api/clarify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: query.trim(), context: context.trim(), level: selectedLevel }),
+        body: JSON.stringify({
+          query: query.trim(),
+          context: context.trim(),
+          level: "standard",
+          methods: selectedNames,
+        }),
       });
       const data = await res.json();
 
@@ -55,23 +88,32 @@ export default function Home() {
         setShowClarify(true);
         setIsLoading(false);
       } else {
-        // 질문 없으면 바로 리서치 실행
-        await executeResearch(selectedLevel, []);
+        await executeResearch(clarifyAnswers);
       }
     } catch {
-      // 질문 생성 실패해도 리서치는 진행
-      await executeResearch(selectedLevel, []);
+      await executeResearch([]);
     }
+  };
+
+  // 기법 토글
+  const toggleMethod = (id: string) => {
+    const next = new Set(selectedMethods);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    setSelectedMethods(next);
   };
 
   // 3단계: 질문 답변 완료 → 리서치 실행
   const handleClarifySubmit = async () => {
     setShowClarify(false);
-    await executeResearch(level || "standard", clarifyAnswers);
+    await executeResearch(clarifyAnswers);
   };
 
   // 리서치 실행
-  const executeResearch = async (researchLevel: ResearchLevel, answers: string[]) => {
+  const executeResearch = async (answers: string[]) => {
     setIsLoading(true);
     setError(null);
     setResult(null);
@@ -97,13 +139,18 @@ export default function Home() {
         fileData.push({ name: file.name, type: file.type, data: base64 });
       }
 
+      // 선택된 분석 기법 이름 목록
+      const selectedMethodNames = methods
+        .filter(function (m) { return selectedMethods.has(m.id); })
+        .map(function (m) { return m.name + ": " + m.description; });
+
       const response = await fetch("/api/research", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query: query.trim(),
           context: fullContext || undefined,
-          level: researchLevel,
+          methods: selectedMethodNames.length > 0 ? selectedMethodNames : undefined,
           files: fileData.length > 0 ? fileData : undefined,
         }),
       });
@@ -128,8 +175,9 @@ export default function Home() {
     setQuery("");
     setContext("");
     setFiles([]);
-    setLevel(null);
-    setShowLevelSelect(false);
+    setMethods([]);
+    setSelectedMethods(new Set());
+    setShowMethodSelect(false);
     setClarifyQuestions([]);
     setClarifyAnswers([]);
     setShowClarify(false);
@@ -150,9 +198,9 @@ export default function Home() {
   };
 
   /* ──────────────────────────────
-     수준 선택 화면
+     분석 기법 선택 화면
   ────────────────────────────── */
-  if (showLevelSelect) {
+  if (showMethodSelect && methods.length > 0) {
     return (
       <main
         style={{
@@ -160,62 +208,123 @@ export default function Home() {
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          justifyContent: "center",
-          padding: "2rem",
+          padding: "3rem 2rem",
         }}
       >
         <h2 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "0.5rem", letterSpacing: "-0.02em" }}>
-          리서치 수준을 선택하세요
+          적용할 분석 기법을 선택하세요
         </h2>
-        <p style={{ color: "var(--muted)", marginBottom: "2rem", textAlign: "center", maxWidth: "400px", lineHeight: 1.6 }}>
+        <p style={{ color: "var(--muted)", marginBottom: "0.5rem", textAlign: "center", maxWidth: "500px", lineHeight: 1.6 }}>
           {query}
         </p>
+        <p style={{ color: "var(--primary)", fontSize: "0.85rem", marginBottom: "2rem" }}>
+          {selectedMethods.size}개 선택됨
+        </p>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", width: "100%", maxWidth: "480px" }}>
-          {(Object.keys(LEVEL_CONFIG) as ResearchLevel[]).map(function (key) {
-            const cfg = LEVEL_CONFIG[key];
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.625rem", width: "100%", maxWidth: "600px" }}>
+          {methods.map(function (m) {
+            const isSelected = selectedMethods.has(m.id);
             return (
               <button
-                key={key}
-                onClick={function () { handleLevelSelect(key); }}
-                className="card-hover"
+                key={m.id}
+                onClick={function () { toggleMethod(m.id); }}
                 style={{
                   display: "flex",
-                  alignItems: "center",
-                  gap: "1rem",
-                  padding: "1.25rem",
-                  background: "var(--card)",
-                  border: "1px solid var(--border)",
+                  alignItems: "flex-start",
+                  gap: "0.875rem",
+                  padding: "1rem 1.25rem",
+                  background: isSelected ? "var(--primary)" + "12" : "var(--card)",
+                  border: isSelected ? "1px solid var(--primary)" : "1px solid var(--border)",
                   borderRadius: "var(--radius-md)",
                   cursor: "pointer",
                   textAlign: "left",
                   color: "var(--foreground)",
                   width: "100%",
+                  transition: "all 0.15s ease",
                 }}
               >
-                <span style={{ fontSize: "1.5rem" }}>{cfg.icon}</span>
-                <div>
-                  <div style={{ fontWeight: 700, marginBottom: "0.25rem" }}>{cfg.label}</div>
-                  <div style={{ fontSize: "0.85rem", color: "var(--muted)" }}>{cfg.desc}</div>
+                {/* 체크박스 */}
+                <div
+                  style={{
+                    width: "20px",
+                    height: "20px",
+                    borderRadius: "4px",
+                    border: isSelected ? "none" : "2px solid var(--border)",
+                    background: isSelected ? "var(--primary)" : "transparent",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                    marginTop: "2px",
+                    fontSize: "0.75rem",
+                    color: "#fff",
+                    fontWeight: 700,
+                  }}
+                >
+                  {isSelected ? "V" : ""}
+                </div>
+
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
+                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>{m.name}</span>
+                    {m.recommended && (
+                      <span style={{
+                        fontSize: "0.7rem",
+                        color: "var(--primary)",
+                        background: "var(--primary)" + "18",
+                        padding: "0.1rem 0.4rem",
+                        borderRadius: "4px",
+                        fontWeight: 600,
+                      }}>
+                        추천
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: "0.85rem", color: "var(--muted)", lineHeight: 1.5 }}>
+                    {m.description}
+                  </div>
+                  <div style={{ fontSize: "0.8rem", color: isSelected ? "var(--primary)" : "var(--muted)", marginTop: "0.375rem", lineHeight: 1.4, fontStyle: "italic" }}>
+                    {m.reason}
+                  </div>
                 </div>
               </button>
             );
           })}
         </div>
 
-        <button
-          onClick={function () { setShowLevelSelect(false); }}
-          style={{
-            marginTop: "1.5rem",
-            background: "none",
-            border: "none",
-            color: "var(--muted)",
-            cursor: "pointer",
-            fontSize: "0.875rem",
-          }}
-        >
-          돌아가기
-        </button>
+        <div style={{ display: "flex", gap: "0.75rem", marginTop: "2rem" }}>
+          <button
+            onClick={handleMethodConfirm}
+            disabled={selectedMethods.size === 0}
+            className="btn-primary"
+            style={{
+              background: selectedMethods.size > 0 ? "var(--primary)" : "var(--card)",
+              color: selectedMethods.size > 0 ? "#fff" : "var(--muted)",
+              border: "none",
+              borderRadius: "var(--radius-md)",
+              padding: "0.875rem 2rem",
+              fontSize: "1rem",
+              fontWeight: 600,
+              cursor: selectedMethods.size > 0 ? "pointer" : "default",
+            }}
+          >
+            선택한 {selectedMethods.size}개 기법으로 리서치
+          </button>
+          <button
+            onClick={function () { setShowMethodSelect(false); }}
+            style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+              color: "var(--muted)",
+              borderRadius: "var(--radius-md)",
+              padding: "0.875rem 1.5rem",
+              fontSize: "0.9rem",
+              cursor: "pointer",
+            }}
+          >
+            돌아가기
+          </button>
+        </div>
       </main>
     );
   }

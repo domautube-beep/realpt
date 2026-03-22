@@ -107,7 +107,8 @@ sections를 반드시 아래 4단계 구조로 작성하세요:
 export async function analyzeResearch(
   query: string,
   context?: string,
-  files?: AttachedFile[]
+  files?: AttachedFile[],
+  methods?: string[]
 ): Promise<ResearchResult> {
   // 1단계: 웹 검색으로 최신 정보 수집 (15건)
   const searchResults = await searchWeb(query, 15);
@@ -142,17 +143,25 @@ export async function analyzeResearch(
     ? "\n\n## 사용자가 첨부한 문서\n" + textFileBlock
     : "";
 
+  // 선택된 분석 기법 섹션
+  const methodsSection = methods && methods.length > 0
+    ? "\n\n## 적용할 분석 기법 (사용자가 선택함 — 반드시 이 기법들을 적용하여 분석하세요)\n" +
+      methods.map(function (m, i) { return (i + 1) + ". " + m; }).join("\n")
+    : "";
+
   const userMessage = [
     "## 리서치 요청",
     query,
     contextBlock,
+    methodsSection,
     textFilesSection,
     "",
     "## 수집된 웹 검색 자료 (" + searchResults.length + "건)",
     searchContext,
     "",
     "위 자료를 분석해서 근거 등급과 반론 대비를 포함한 리서치 결과를 JSON으로 제공해주세요.",
-  ].join("\n");
+    methods && methods.length > 0 ? "반드시 사용자가 선택한 분석 기법을 각각 섹션으로 나누어 적용한 결과를 보여주세요." : "",
+  ].filter(Boolean).join("\n");
 
   // 이미지 파일이 있으면 Vision API 사용
   const imageFiles = files

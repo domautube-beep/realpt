@@ -24,7 +24,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await analyzeResearch(body.query, body.context, body.files);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const bodyAny = body as any;
+    const result = await analyzeResearch(body.query, body.context, body.files, bodyAny.methods);
     return NextResponse.json(result);
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
