@@ -1,9 +1,9 @@
 // 리서치 분석기 (근거 엔진 - Evidence Engine)
 // 웹 검색 → Claude 분석 → 근거 등급 + 반론 대비 생성
 
-import { askClaude } from "./claude";
+import { askClaude, askClaudeWithImages } from "./claude";
 import { searchWeb } from "./search";
-import type { ResearchResult } from "@/types/research";
+import type { ResearchResult, AttachedFile } from "@/types/research";
 
 // Claude에게 보내는 시스템 프롬프트 — 근거 엔진의 핵심
 const RESEARCH_SYSTEM_PROMPT = `당신은 "근거 엔진(Evidence Engine)"입니다.
@@ -105,12 +105,14 @@ sections를 반드시 아래 4단계 구조로 작성하세요:
 
 // 리서치 실행 (웹 검색 → AI 분석 → 근거 등급 + 반론 대비)
 export async function analyzeResearch(
-  query: string
+  query: string,
+  context?: string,
+  files?: AttachedFile[]
 ): Promise<ResearchResult> {
-  // 1단계: 웹 검색으로 최신 정보 수집 (15건으로 확대)
+  // 1단계: 웹 검색으로 최신 정보 수집 (15건)
   const searchResults = await searchWeb(query, 15);
 
-  // 2단계: 검색 결과를 Claude에게 분석 요청
+  // 2단계: 사용자 입력 + 검색 결과 + 파일을 조합하여 분석 요청
   const searchContext = searchResults
     .map(
       (r, i) =>
@@ -118,9 +120,57 @@ export async function analyzeResearch(
     )
     .join("\n\n---\n\n");
 
-  const userMessage = `## 리서치 요청\n${query}\n\n## 수집된 웹 검색 자료 (${searchResults.length}건)\n${searchContext}\n\n위 자료를 분석해서 근거 등급과 반론 대비를 포함한 리서치 결과를 JSON으로 제공해주세요.`;
+  // 사용자 맥락이 있으면 포함
+  const contextBlock = context
+    ? "\n\n## 사용자 맥락 (이 정보를 반드시 분석에 반영하세요)\n" + context
+    : "";
 
-  const rawResponse = await askClaude(RESEARCH_SYSTEM_PROMPT, userMessage);
+  // 텍스트 파일 내용 추출
+  const textFileBlock = files
+    ? files
+        .filter(function (f) {
+          return !f.type.startsWith("image/");
+        })
+        .map(function (f) {
+          const decoded = Buffer.from(f.data, "base64").toString("utf-8");
+          return "### 첨부 파일: " + f.name + "\n" + decoded.slice(0, 5000);
+        })
+        .join("\n\n")
+    : "";
+
+  const textFilesSection = textFileBlock
+    ? "\n\n## 사용자가 첨부한 문서\n" + textFileBlock
+    : "";
+
+  const userMessage = [
+    "## 리서치 요청",
+    query,
+    contextBlock,
+    textFilesSection,
+    "",
+    "## 수집된 웹 검색 자료 (" + searchResults.length + "건)",
+    searchContext,
+    "",
+    "위 자료를 분석해서 근거 등급과 반론 대비를 포함한 리서치 결과를 JSON으로 제공해주세요.",
+  ].join("\n");
+
+  // 이미지 파일이 있으면 Vision API 사용
+  const imageFiles = files
+    ? files.filter(function (f) { return f.type.startsWith("image/"); })
+    : [];
+
+  let rawResponse: string;
+  if (imageFiles.length > 0) {
+    rawResponse = await askClaudeWithImages(
+      RESEARCH_SYSTEM_PROMPT,
+      userMessage,
+      imageFiles.map(function (f) {
+        return { type: f.type, data: f.data };
+      })
+    );
+  } else {
+    rawResponse = await askClaude(RESEARCH_SYSTEM_PROMPT, userMessage);
+  }
 
   // 3단계: JSON 파싱 (견고한 처리)
   let parsed;

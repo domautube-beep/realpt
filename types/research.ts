@@ -1,7 +1,15 @@
+// 첨부 파일
+export interface AttachedFile {
+  name: string; // 파일명
+  type: string; // MIME 타입 (image/png, application/pdf 등)
+  data: string; // base64 인코딩 데이터
+}
+
 // 사용자 리서치 요청
 export interface ResearchRequest {
   query: string; // "카페 브랜딩 트렌드 조사해줘"
   context?: string; // 추가 맥락 (선택)
+  files?: AttachedFile[]; // 첨부 파일 (선택)
 }
 
 // 근거 신뢰도 등급
