@@ -1,7 +1,8 @@
 "use client";
 
-// PPT 내보내기 버튼 — 다크 테마 전문 비즈니스 스타일
+// PPT 내보내기 버튼 — AI가 핵심 요약 후 슬라이드 생성
 
+import { useState } from "react";
 import type { ResearchResult } from "@/types/research";
 import { GRADE_LABELS } from "@/types/research";
 
@@ -39,7 +40,24 @@ const W = 10;
 const H = 5.625;
 
 export default function ExportButton({ result }: Props) {
+  const [isGenerating, setIsGenerating] = useState(false);
+
   const handleExport = async () => {
+    setIsGenerating(true);
+
+    // 1단계: AI에게 PPT용 핵심 요약 요청
+    let pptData;
+    try {
+      const res = await fetch("/api/ppt-summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(result),
+      });
+      pptData = await res.json();
+    } catch {
+      pptData = null;
+    }
+
     const PptxGenJS = (await import("pptxgenjs")).default;
     const pptx = new PptxGenJS();
 
@@ -231,57 +249,46 @@ export default function ExportButton({ result }: Props) {
         line: { color: C.subtle, width: 0.5 },
       });
 
-      // 본문은 핵심 한 줄 요약만 (첫 문장 또는 100자)
-      const briefContent = section.content.length > 100
-        ? section.content.slice(0, 100) + "..."
-        : section.content;
+      // AI 요약이 있으면 키워드형, 없으면 원본 축약
+      const sectionSummary = pptData && pptData.sections && pptData.sections[idx]
+        ? pptData.sections[idx]
+        : null;
 
-      sectionSlide.addText(briefContent, {
-        x: 0.5,
-        y: 1.1,
-        w: 9,
-        h: 0.7,
-        fontSize: 12,
-        fontFace: "Arial",
-        color: C.muted,
-        lineSpacingMultiple: 1.5,
-        wrap: true,
-        valign: "top",
-      });
+      const bullets = sectionSummary
+        ? sectionSummary.bullets
+        : section.keyFindings.slice(0, 4);
 
-      // 핵심 발견 — 큰 글자로 강조 (PPT의 핵심)
-      if (section.keyFindings.length > 0) {
-        const maxFindings = Math.min(section.keyFindings.length, 4);
+      // 핵심 키워드만 큰 글자로 (슬라이드 중앙 배치)
+      const maxBullets = Math.min(bullets.length, 4);
 
-        for (let fi = 0; fi < maxFindings; fi++) {
-          const finding = section.keyFindings[fi];
-          const yPos = 2.0 + fi * 0.85;
+      for (let fi = 0; fi < maxBullets; fi++) {
+        const bullet = bullets[fi];
+        const yPos = 1.2 + fi * 1.0;
 
-          // 포인트 마커
-          sectionSlide.addShape(pptx.ShapeType.rect, {
-            x: 0.5,
-            y: yPos + 0.08,
-            w: 0.08,
-            h: 0.35,
-            fill: { color: C.primary },
-            line: { color: C.primary },
-            rectRadius: 0.02,
-          });
+        // 인디고 마커
+        sectionSlide.addShape(pptx.ShapeType.rect, {
+          x: 0.5,
+          y: yPos + 0.12,
+          w: 0.08,
+          h: 0.4,
+          fill: { color: C.primary },
+          line: { color: C.primary },
+          rectRadius: 0.02,
+        });
 
-          // 핵심 발견 텍스트 — 크고 명확하게
-          sectionSlide.addText(finding, {
-            x: 0.8,
-            y: yPos,
-            w: 8.7,
-            h: 0.55,
-            fontSize: 15,
-            fontFace: "Arial",
-            color: C.white,
-            bold: true,
-            wrap: true,
-            valign: "middle",
-          });
-        }
+        // 키워드형 핵심 — 크고 간결하게
+        sectionSlide.addText(bullet, {
+          x: 0.85,
+          y: yPos,
+          w: 8.6,
+          h: 0.65,
+          fontSize: 18,
+          fontFace: "Arial",
+          color: C.white,
+          bold: true,
+          wrap: true,
+          valign: "middle",
+        });
       }
     }
 
@@ -385,8 +392,12 @@ export default function ExportButton({ result }: Props) {
           valign: "middle",
         });
 
-        // 주장 (핵심만)
-        evSlide.addText(ev.claim.length > 80 ? ev.claim.slice(0, 80) + "..." : ev.claim, {
+        // AI 요약된 근거 또는 원본 claim
+        const evBullet = pptData && pptData.evidenceBullets && pptData.evidenceBullets[i]
+          ? pptData.evidenceBullets[i]
+          : ev.claim;
+
+        evSlide.addText(evBullet, {
           x: 1.05,
           y: yPos,
           w: 8.4,
@@ -502,7 +513,12 @@ export default function ExportButton({ result }: Props) {
           charSpacing: 1,
         });
 
-        counterSlide.addText(ca.argument.length > 60 ? ca.argument.slice(0, 60) + "..." : ca.argument, {
+        // AI 요약된 반론 또는 원본
+        const counterBullet = pptData && pptData.counterBullets && pptData.counterBullets[i]
+          ? pptData.counterBullets[i].split("->")[0] || ca.argument
+          : ca.argument;
+
+        counterSlide.addText(counterBullet.slice(0, 50), {
           x: 0.7,
           y: yBase + 0.38,
           w: 3.8,
@@ -551,7 +567,11 @@ export default function ExportButton({ result }: Props) {
           charSpacing: 1,
         });
 
-        counterSlide.addText(ca.response.length > 60 ? ca.response.slice(0, 60) + "..." : ca.response, {
+        const responseBullet = pptData && pptData.counterBullets && pptData.counterBullets[i]
+          ? pptData.counterBullets[i].split("->")[1] || ca.response
+          : ca.response;
+
+        counterSlide.addText(responseBullet.slice(0, 50), {
           x: 5.5,
           y: yBase + 0.38,
           w: 3.8,
@@ -850,26 +870,28 @@ export default function ExportButton({ result }: Props) {
     const fileName = "RealPT_" + querySlug + "_" + dateStr;
 
     await pptx.writeFile({ fileName });
+    setIsGenerating(false);
   };
 
   return (
     <button
       onClick={handleExport}
+      disabled={isGenerating}
       style={{
-        background: "var(--primary)",
-        color: "#fff",
+        background: isGenerating ? "var(--card)" : "var(--primary)",
+        color: isGenerating ? "var(--muted)" : "#fff",
         border: "none",
         borderRadius: "10px",
         padding: "0.75rem 1.5rem",
         fontSize: "0.95rem",
         fontWeight: 600,
-        cursor: "pointer",
+        cursor: isGenerating ? "default" : "pointer",
         display: "flex",
         alignItems: "center",
         gap: "0.5rem",
       }}
     >
-      PPT 다운로드
+      {isGenerating ? "PPT 생성 중..." : "PPT 다운로드"}
     </button>
   );
 }
