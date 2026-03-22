@@ -652,23 +652,45 @@ export default function Home() {
           }}
         >
           <label
+            onDragOver={function (e) {
+              e.preventDefault();
+              e.stopPropagation();
+              e.currentTarget.style.borderColor = "var(--primary)";
+              e.currentTarget.style.background = "var(--primary)" + "10";
+            }}
+            onDragLeave={function (e) {
+              e.preventDefault();
+              e.currentTarget.style.borderColor = "var(--border)";
+              e.currentTarget.style.background = "var(--card)";
+            }}
+            onDrop={function (e) {
+              e.preventDefault();
+              e.stopPropagation();
+              e.currentTarget.style.borderColor = "var(--border)";
+              e.currentTarget.style.background = "var(--card)";
+              if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                setFiles(function (prev) { return prev.concat(Array.from(e.dataTransfer.files)); });
+              }
+            }}
             style={{
               display: "flex",
+              flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",
-              gap: "0.5rem",
-              padding: "0.75rem",
+              gap: "0.375rem",
+              padding: "1.25rem",
               background: "var(--card)",
-              border: "1px dashed var(--border)",
+              border: "2px dashed var(--border)",
               borderRadius: "var(--radius-md)",
               cursor: "pointer",
               fontSize: "0.875rem",
               color: "var(--muted)",
-              transition: "border-color 0.2s",
+              transition: "border-color 0.2s, background 0.2s",
             }}
           >
-            <span>+</span>
-            <span>참고 자료 첨부 (이미지, PDF)</span>
+            <span style={{ fontSize: "1.5rem" }}>+</span>
+            <span>파일을 드래그하거나 클릭해서 첨부</span>
+            <span style={{ fontSize: "0.75rem", color: "var(--border)" }}>이미지, PDF, 문서</span>
             <input
               type="file"
               multiple
