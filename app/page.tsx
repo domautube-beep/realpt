@@ -1,19 +1,132 @@
 "use client";
 
 import { useState } from "react";
+import type { ResearchResult } from "@/types/research";
+import ResearchResultView from "@/components/ResearchResult";
+import LoadingState from "@/components/LoadingState";
 
 export default function Home() {
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState<ResearchResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!query.trim()) return;
+    if (!query.trim() || isLoading) return;
+
     setIsLoading(true);
-    // TODO: AI 리서치 API 연동
-    setTimeout(() => setIsLoading(false), 2000);
+    setError(null);
+    setResult(null);
+
+    try {
+      const response = await fetch("/api/research", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: query.trim() }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "리서치 중 오류가 발생했습니다");
+      }
+
+      const data: ResearchResult = await response.json();
+      setResult(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다"
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
+  const handleReset = () => {
+    setQuery("");
+    setResult(null);
+    setError(null);
+  };
+
+  // 결과 표시 상태
+  if (result) {
+    return (
+      <main style={{ minHeight: "100vh", paddingBottom: "4rem" }}>
+        {/* 상단 바 */}
+        <div
+          style={{
+            borderBottom: "1px solid var(--border)",
+            padding: "1rem 2rem",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <button
+            onClick={handleReset}
+            style={{
+              background: "none",
+              border: "none",
+              color: "var(--foreground)",
+              fontSize: "1.25rem",
+              fontWeight: 800,
+              cursor: "pointer",
+              letterSpacing: "-0.02em",
+            }}
+          >
+            Real<span style={{ color: "var(--primary)" }}>PT</span>
+          </button>
+          <button
+            onClick={handleReset}
+            style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+              color: "var(--foreground)",
+              borderRadius: "8px",
+              padding: "0.5rem 1rem",
+              fontSize: "0.875rem",
+              cursor: "pointer",
+            }}
+          >
+            새 리서치
+          </button>
+        </div>
+
+        <ResearchResultView result={result} />
+      </main>
+    );
+  }
+
+  // 로딩 상태
+  if (isLoading) {
+    return (
+      <main
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <h2
+          style={{
+            fontSize: "1.25rem",
+            fontWeight: 700,
+            marginBottom: "0.5rem",
+          }}
+        >
+          Real<span style={{ color: "var(--primary)" }}>PT</span>가 리서치 중
+        </h2>
+        <p style={{ color: "var(--muted)", marginBottom: "2rem" }}>
+          {query}
+        </p>
+        <LoadingState />
+      </main>
+    );
+  }
+
+  // 기본 상태: 검색 입력
   return (
     <main
       style={{
@@ -69,7 +182,6 @@ export default function Home() {
             border: "1px solid var(--border)",
             borderRadius: "16px",
             padding: "1.25rem",
-            transition: "border-color 0.2s",
           }}
         >
           <textarea
@@ -90,9 +202,14 @@ export default function Home() {
           />
         </div>
 
+        {/* 에러 메시지 */}
+        {error && (
+          <p style={{ color: "#ef4444", fontSize: "0.875rem" }}>{error}</p>
+        )}
+
         <button
           type="submit"
-          disabled={!query.trim() || isLoading}
+          disabled={!query.trim()}
           style={{
             background: query.trim() ? "var(--primary)" : "var(--card)",
             color: query.trim() ? "#fff" : "var(--muted)",
@@ -105,7 +222,7 @@ export default function Home() {
             transition: "all 0.2s",
           }}
         >
-          {isLoading ? "리서치 중..." : "리서치 시작"}
+          리서치 시작
         </button>
       </form>
 
@@ -120,7 +237,7 @@ export default function Home() {
         }}
       >
         {[
-          { icon: "🔍", title: "조사", desc: "주제를 깊이 리서치" },
+          { icon: "🔍", title: "조사", desc: "웹에서 깊이 리서치" },
           { icon: "📊", title: "근거", desc: "왜 이게 맞는지 분석" },
           { icon: "📑", title: "보고서", desc: "PPT까지 자동 생성" },
         ].map((item) => (
