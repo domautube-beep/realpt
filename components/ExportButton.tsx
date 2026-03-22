@@ -231,64 +231,57 @@ export default function ExportButton({ result }: Props) {
         line: { color: C.subtle, width: 0.5 },
       });
 
-      // 분석 내용
-      sectionSlide.addText(section.content, {
+      // 본문은 핵심 한 줄 요약만 (첫 문장 또는 100자)
+      const briefContent = section.content.length > 100
+        ? section.content.slice(0, 100) + "..."
+        : section.content;
+
+      sectionSlide.addText(briefContent, {
         x: 0.5,
         y: 1.1,
         w: 9,
-        h: 2.15,
-        fontSize: 13,
+        h: 0.7,
+        fontSize: 12,
         fontFace: "Arial",
-        color: C.white,
-        lineSpacingMultiple: 1.55,
+        color: C.muted,
+        lineSpacingMultiple: 1.5,
         wrap: true,
         valign: "top",
       });
 
-      // 핵심 발견 — 카드 배경 박스
+      // 핵심 발견 — 큰 글자로 강조 (PPT의 핵심)
       if (section.keyFindings.length > 0) {
-        sectionSlide.addShape(pptx.ShapeType.rect, {
-          x: 0.5,
-          y: 3.38,
-          w: 9,
-          h: 1.9,
-          fill: { color: C.surface },
-          line: { color: C.subtle, width: 0.5 },
-          rectRadius: 0.1,
-        });
+        const maxFindings = Math.min(section.keyFindings.length, 4);
 
-        // 핵심 발견 라벨
-        sectionSlide.addText("KEY FINDINGS", {
-          x: 0.75,
-          y: 3.52,
-          w: 2.5,
-          h: 0.3,
-          fontSize: 9,
-          fontFace: "Arial",
-          color: C.primary,
-          bold: true,
-          charSpacing: 1.5,
-        });
+        for (let fi = 0; fi < maxFindings; fi++) {
+          const finding = section.keyFindings[fi];
+          const yPos = 2.0 + fi * 0.85;
 
-        // 핵심 발견 목록
-        const findingsText = section.keyFindings
-          .map(function (f) {
-            return "— " + f;
-          })
-          .join("\n");
+          // 포인트 마커
+          sectionSlide.addShape(pptx.ShapeType.rect, {
+            x: 0.5,
+            y: yPos + 0.08,
+            w: 0.08,
+            h: 0.35,
+            fill: { color: C.primary },
+            line: { color: C.primary },
+            rectRadius: 0.02,
+          });
 
-        sectionSlide.addText(findingsText, {
-          x: 0.75,
-          y: 3.88,
-          w: 8.6,
-          h: 1.25,
-          fontSize: 11,
-          fontFace: "Arial",
-          color: C.muted,
-          lineSpacingMultiple: 1.4,
-          wrap: true,
-          valign: "top",
-        });
+          // 핵심 발견 텍스트 — 크고 명확하게
+          sectionSlide.addText(finding, {
+            x: 0.8,
+            y: yPos,
+            w: 8.7,
+            h: 0.55,
+            fontSize: 15,
+            fontFace: "Arial",
+            color: C.white,
+            bold: true,
+            wrap: true,
+            valign: "middle",
+          });
+        }
       }
     }
 
@@ -392,8 +385,8 @@ export default function ExportButton({ result }: Props) {
           valign: "middle",
         });
 
-        // 주장
-        evSlide.addText(ev.claim, {
+        // 주장 (핵심만)
+        evSlide.addText(ev.claim.length > 80 ? ev.claim.slice(0, 80) + "..." : ev.claim, {
           x: 1.05,
           y: yPos,
           w: 8.4,
@@ -401,49 +394,25 @@ export default function ExportButton({ result }: Props) {
           fontSize: 12,
           fontFace: "Arial",
           color: C.white,
-          bold: false,
+          bold: true,
           wrap: true,
         });
 
-        // 관련성 (relevance)
-        if (ev.relevance) {
-          evSlide.addText(ev.relevance, {
+        // 출처만 간단히 (relevance 제거 — PPT에선 과다)
+        if (ev.source) {
+          evSlide.addText(ev.source, {
             x: 1.05,
             y: yPos + 0.35,
             w: 8.4,
             h: 0.28,
-            fontSize: 10,
+            fontSize: 9,
             fontFace: "Arial",
             color: C.muted,
             wrap: true,
           });
         }
 
-        // 출처 정보 — 인라인 portions로 색상 구분
-        const sourcePortions = [
-          {
-            text: "출처: ",
-            options: { fontSize: 9, color: C.subtle, bold: true },
-          },
-          {
-            text: ev.source,
-            options: { fontSize: 9, color: gradeColor, bold: false },
-          },
-        ];
-
-        if (ev.sourceDetail) {
-          sourcePortions.push({
-            text: " (" + ev.sourceDetail + ")",
-            options: { fontSize: 9, color: C.subtle, bold: false },
-          });
-        }
-
-        evSlide.addText(sourcePortions, {
-          x: 1.05,
-          y: yPos + (ev.relevance ? 0.67 : 0.38),
-          w: 8.4,
-          h: 0.24,
-        });
+        // 출처 상세는 PPT에서 생략 (출처 목록 슬라이드에서 확인)
       }
 
       // 5개 이상이면 "외 N건" 표시
@@ -533,7 +502,7 @@ export default function ExportButton({ result }: Props) {
           charSpacing: 1,
         });
 
-        counterSlide.addText(ca.argument, {
+        counterSlide.addText(ca.argument.length > 60 ? ca.argument.slice(0, 60) + "..." : ca.argument, {
           x: 0.7,
           y: yBase + 0.38,
           w: 3.8,
@@ -582,7 +551,7 @@ export default function ExportButton({ result }: Props) {
           charSpacing: 1,
         });
 
-        counterSlide.addText(ca.response, {
+        counterSlide.addText(ca.response.length > 60 ? ca.response.slice(0, 60) + "..." : ca.response, {
           x: 5.5,
           y: yBase + 0.38,
           w: 3.8,
@@ -594,20 +563,7 @@ export default function ExportButton({ result }: Props) {
           valign: "top",
         });
 
-        // 대응 근거 (supportingEvidence) — 있을 때만 작게 표시
-        if (ca.supportingEvidence) {
-          counterSlide.addText("근거: " + ca.supportingEvidence, {
-            x: 5.5,
-            y: yBase + counterRowH - 0.42,
-            w: 3.8,
-            h: 0.3,
-            fontSize: 9,
-            fontFace: "Arial",
-            color: C.muted,
-            wrap: true,
-            valign: "bottom",
-          });
-        }
+        // supportingEvidence는 PPT에서 생략 (웹 결과에서 확인)
       }
     }
 
